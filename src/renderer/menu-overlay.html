@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Menu</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: transparent;
+    font-family: "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    overflow: hidden; user-select: none; -webkit-user-select: none;
+  }
+  /* Transparent slack around the card leaves room for its shadow;
+     clicks in the slack close the menu. */
+  #slack { padding: 12px; }
+  #card {
+    border-radius: 12px; padding: 8px 0;
+    max-height: calc(100vh - 24px); overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  body[data-theme="light"] #card {
+    background: #ffffff; color: #202124;
+    border: 1px solid #dadce0;
+    box-shadow: 0 1px 2px rgba(60,64,67,.16), 0 4px 10px rgba(60,64,67,.24);
+    scrollbar-color: #dadce0 transparent;
+  }
+  body[data-theme="dark"] #card {
+    background: #2d2e30; color: #e8eaed;
+    border: 1px solid #4a4d51;
+    box-shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.5);
+    scrollbar-color: #4a4d51 transparent;
+  }
+  .item {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; height: 36px; padding: 0 16px;
+    border: none; background: transparent; color: inherit;
+    font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  body[data-theme="light"] .item:hover,
+  body[data-theme="light"] .item:focus-visible { background: rgba(60,64,67,.08); outline: none; }
+  body[data-theme="dark"] .item:hover,
+  body[data-theme="dark"] .item:focus-visible { background: rgba(232,234,237,.08); outline: none; }
+  .item .ui-icon { display: inline-flex; flex: none; width: 18px; height: 18px; }
+  .item .ui-icon svg { width: 18px; height: 18px; }
+  body[data-theme="light"] .item .ui-icon { color: #5f6368; }
+  body[data-theme="dark"] .item .ui-icon { color: #9aa0a6; }
+  .sep { height: 1px; margin: 6px 0; }
+  body[data-theme="light"] .sep { background: #e1e5ea; }
+  body[data-theme="dark"] .sep { background: #3f4145; }
+  #retention { padding: 6px 16px 10px; }
+  #retention label { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px; }
+  #retention label .ui-icon { display: inline-flex; width: 18px; height: 18px; }
+  #retention label .ui-icon svg { width: 18px; height: 18px; }
+  .ret-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .ret-row input[type="range"] { flex: 1; min-width: 0; accent-color: #0b57d0; }
+  body[data-theme="dark"] .ret-row input[type="range"] { accent-color: #a8c7fa; }
+  .ret-row input[type="number"] {
+    width: 58px; padding: 4px 6px; border-radius: 8px; font: inherit;
+    text-align: center;
+  }
+  body[data-theme="light"] .ret-row input[type="number"] {
+    background: #f0f4f9; color: #202124; border: 1px solid transparent;
+  }
+  body[data-theme="dark"] .ret-row input[type="number"] {
+    background: #202124; color: #e8eaed; border: 1px solid transparent;
+  }
+  .item:disabled { opacity: .38; cursor: default; }
+  .item:disabled:hover { background: transparent; }
+  /* Pararel UI (calm): neutral card, hairline border, soft shadow. */
+  body[data-ui="pararel"][data-theme="light"] #card {
+    background: #ffffff; color: #2c3037;
+    border-color: #e6e8ec;
+    box-shadow: 0 1px 2px rgba(44,48,55,.08), 0 4px 10px rgba(44,48,55,.13);
+    scrollbar-color: #dde0e5 transparent;
+  }
+  body[data-ui="pararel"][data-theme="dark"] #card {
+    background: #272b31; color: #e3e6ea;
+    border-color: #333942;
+    box-shadow: 0 1px 2px rgba(0,0,0,.28), 0 4px 10px rgba(0,0,0,.38);
+    scrollbar-color: #3a4048 transparent;
+  }
+  body[data-ui="pararel"] .ret-row input[type="range"] { accent-color: #41679c; }
+  body[data-ui="pararel"][data-theme="dark"] .ret-row input[type="range"] { accent-color: #9db9da; }
+  /* Rainbow Glass: frosted glass card (the overlay window cannot
+     blur the page behind it, so the gradient is more opaque). */
+  body[data-ui="rainbow"] #card { border-radius: 18px; }
+  body[data-ui="rainbow"][data-theme="light"] #card {
+    background: linear-gradient(150deg, rgba(255,235,230,.94), rgba(255,255,255,.92) 45%, rgba(214,244,255,.94));
+    color: #26303a; border: 1px solid rgba(255,255,255,.9);
+    box-shadow: inset 0 1px 0 #fff, 0 4px 10px rgba(70,90,120,.30);
+  }
+  body[data-ui="rainbow"][data-theme="dark"] #card {
+    background: linear-gradient(150deg, rgba(26,62,74,.94), rgba(16,42,52,.94) 55%, rgba(18,52,48,.94));
+    color: #f2f6fa; border: 1px solid rgba(255,255,255,.38);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 10px rgba(0,0,0,.5);
+  }
+  body[data-ui="rainbow"] .item:hover:not(:disabled),
+  body[data-ui="rainbow"] .item:focus-visible { background: rgba(56,189,248,.22); }
+  body[data-ui="rainbow"][data-theme="light"] .item .ui-icon { color: #0369a1; }
+  body[data-ui="rainbow"][data-theme="dark"] .item .ui-icon { color: #7dd3fc; }
+  body[data-ui="rainbow"][data-theme="light"] .sep { background: rgba(100,116,139,.22); }
+  body[data-ui="rainbow"][data-theme="dark"] .sep { background: rgba(255,255,255,.24); }
+</style>
+</head>
+<body data-theme="light">
+<div id="slack"><div id="card" role="menu"></div></div>
+<script>
+'use strict';
+/* Pararel UI main menu, painted in a child overlay window above
+   the page (like Hover & Click) so opening it never shrinks the
+   page view. Items and state live in the main renderer; this
+   window only renders the payload and forwards clicks/keys. */
+const card = document.getElementById('card');
+let payload = null;
+
+function send(ev) { window.menuOverlay.sendEvent(ev); }
+
+document.getElementById('slack').addEventListener('mousedown', (e) => {
+  if (e.target.id === 'slack') send({ type: 'close' });
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); send({ type: 'close' }); return; }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  const items = [...card.querySelectorAll('.item:not(:disabled)')];
+  if (!items.length) return;
+  const i = items.indexOf(document.activeElement);
+  const next = e.key === 'ArrowDown'
+    ? items[(i + 1) % items.length]
+    : items[(i - 1 + items.length) % items.length];
+  next.focus();
+});
+
+window.menuOverlay.onRender((p) => {
+  payload = p;
+  document.body.dataset.theme = p.theme === 'dark' ? 'dark' : 'light';
+  document.body.dataset.ui = p.ui === 'rainbow' ? 'rainbow' : 'pararel';
+  document.documentElement.lang = p.lang || 'ja';
+  card.innerHTML = '';
+  if (p.retention) {
+    const box = document.createElement('div');
+    box.id = 'retention';
+    const label = document.createElement('label');
+    label.innerHTML = p.retention.iconSvg || '';
+    const labelText = document.createElement('span');
+    labelText.textContent = p.retention.label;
+    label.appendChild(labelText);
+    box.appendChild(label);
+    const row = document.createElement('div');
+    row.className = 'ret-row';
+    const today = document.createElement('span');
+    today.textContent = p.retention.todayLabel;
+    const slider = document.createElement('input');
+    slider.type = 'range'; slider.min = '0'; slider.max = '30'; slider.step = '1';
+    slider.value = String(Math.min(30, p.retention.days));
+    const max = document.createElement('span');
+    max.textContent = p.retention.maxLabel;
+    const number = document.createElement('input');
+    number.type = 'number'; number.min = '0'; number.max = '365';
+    number.value = String(p.retention.days);
+    const day = document.createElement('span');
+    day.textContent = p.retention.dayLabel;
+    slider.addEventListener('input', () => {
+      number.value = slider.value;
+      send({ type: 'retention', days: Number(slider.value) });
+    });
+    number.addEventListener('change', () => {
+      const days = Math.max(0, Number(number.value) || 0);
+      slider.value = String(Math.min(30, days));
+      send({ type: 'retention', days });
+    });
+    row.append(today, slider, max, number, day);
+    box.appendChild(row);
+    card.appendChild(box);
+    const sep = document.createElement('div');
+    sep.className = 'sep';
+    card.appendChild(sep);
+  }
+  (p.items || []).forEach((item, index) => {
+    if (item.separator) {
+      const sep = document.createElement('div');
+      sep.className = 'sep';
+      card.appendChild(sep);
+      return;
+    }
+    const b = document.createElement('button');
+    b.disabled = !!item.disabled;
+    b.className = 'item';
+    b.setAttribute('role', 'menuitem');
+    if (item.title) b.title = item.title;
+    b.innerHTML = item.iconSvg || '';
+    const text = document.createElement('span');
+    text.textContent = item.label;
+    b.appendChild(text);
+    b.addEventListener('click', () => send({ type: 'action', index }));
+    card.appendChild(b);
+  });
+  const first = card.querySelector('.item:not(:disabled)');
+  if (first) first.focus();
+});
+</script>
+</body>
+</html>

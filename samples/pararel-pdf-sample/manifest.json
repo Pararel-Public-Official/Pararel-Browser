@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Pararel PDF Sample",
+  "version": "1.0.0",
+  "description": "Pararel-PDF-viewer APIサンプル：読み取り・操作・書き換え",
+  "permissions": ["paradoxPdfRead", "paradoxPdfControl", "paradoxPdfWrite"],
+  "action": { "default_popup": "popup.html", "default_title": "Pararel PDF Sample" }
+}

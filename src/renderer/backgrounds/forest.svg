@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000">
+  <defs>
+    <linearGradient id="woods" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dff5e3"/>
+      <stop offset=".5" stop-color="#8fd0a4"/>
+      <stop offset="1" stop-color="#2e7d52"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#woods)"/>
+  <circle cx="300" cy="190" r="120" fill="#fff8cf" opacity=".8"/>
+  <g fill="#1f5c3a">
+    <path d="M120 1000 L240 520 L360 1000 Z" opacity=".55"/>
+    <path d="M1180 1000 L1330 460 L1480 1000 Z" opacity=".55"/>
+    <path d="M620 1000 L720 620 L820 1000 Z" opacity=".4"/>
+  </g>
+  <g fill="#14402a">
+    <path d="M-40 1000 L110 430 L260 1000 Z"/>
+    <path d="M1340 1000 L1500 400 L1660 1000 Z"/>
+    <path d="M420 1000 L540 580 L660 1000 Z" opacity=".85"/>
+    <path d="M940 1000 L1050 590 L1160 1000 Z" opacity=".85"/>
+  </g>
+  <path d="M0 920 Q 400 860 800 920 T 1600 920 V1000 H0 Z" fill="#0f3520"/>
+</svg>

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" data-ui="pararel">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Pararel</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="wallpaper" aria-hidden="true">
+<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="wp-base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b0f4d"/>
+      <stop offset=".42" stop-color="#160b42"/>
+      <stop offset=".75" stop-color="#0d1b5e"/>
+      <stop offset="1" stop-color="#081238"/>
+    </linearGradient>
+    <linearGradient id="wp-ribbon-a" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity="0"/>
+      <stop offset=".22" stop-color="#8b5cf6" stop-opacity=".85"/>
+      <stop offset=".55" stop-color="#6366f1" stop-opacity=".9"/>
+      <stop offset=".82" stop-color="#22d3ee" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wp-ribbon-b" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d946ef" stop-opacity="0"/>
+      <stop offset=".3" stop-color="#a855f7" stop-opacity=".7"/>
+      <stop offset=".68" stop-color="#3b82f6" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wp-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c4b5fd" stop-opacity="0"/>
+      <stop offset=".25" stop-color="#c4b5fd"/>
+      <stop offset=".6" stop-color="#93c5fd"/>
+      <stop offset="1" stop-color="#67e8f9" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="wp-glow-violet" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wp-glow-cyan" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#0ea5e9" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="wp-soft" x="-20%" y="-60%" width="140%" height="220%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <filter id="wp-soft2" x="-20%" y="-60%" width="140%" height="220%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <path id="wp-flow-a" d="M -120 560 C 260 430, 520 700, 860 610 C 1180 525, 1400 330, 1740 260" fill="none"/>
+    <path id="wp-flow-b" d="M -120 830 C 320 700, 640 900, 1020 800 C 1330 720, 1500 560, 1740 500" fill="none"/>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#wp-base)"/>
+  <ellipse cx="300" cy="120" rx="620" ry="340" fill="url(#wp-glow-violet)"/>
+  <ellipse cx="1350" cy="860" rx="680" ry="380" fill="url(#wp-glow-cyan)"/>
+  <ellipse cx="1250" cy="90" rx="520" ry="300" fill="url(#wp-glow-cyan)" opacity=".55"/>
+
+  <!-- aurora curtains, upper right -->
+  <g filter="url(#wp-soft)" opacity=".5">
+    <path d="M 980 -60 C 1080 240, 1020 420, 1130 640 L 1240 640 C 1140 400, 1200 220, 1110 -60 Z" fill="#6366f1" opacity=".5"/>
+    <path d="M 1220 -60 C 1300 220, 1260 400, 1360 600 L 1450 600 C 1360 380, 1400 200, 1330 -60 Z" fill="#0ea5e9" opacity=".42"/>
+    <path d="M 760 -60 C 840 200, 800 360, 890 540 L 970 540 C 890 340, 930 180, 860 -60 Z" fill="#a855f7" opacity=".38"/>
+  </g>
+
+  <!-- broad luminous ribbons -->
+  <g filter="url(#wp-soft)">
+    <path d="M -120 560 C 260 430, 520 700, 860 610 C 1180 525, 1400 330, 1740 260 L 1740 430 C 1420 500, 1210 690, 880 770 C 540 855, 250 600, -120 720 Z" fill="url(#wp-ribbon-a)" opacity=".62"/>
+    <path d="M -120 830 C 320 700, 640 900, 1020 800 C 1330 720, 1500 560, 1740 500 L 1740 640 C 1520 700, 1360 850, 1040 930 C 660 1025, 300 850, -120 960 Z" fill="url(#wp-ribbon-b)" opacity=".55"/>
+  </g>
+  <g filter="url(#wp-soft2)" opacity=".8">
+    <use href="#wp-flow-a" stroke="url(#wp-ribbon-a)" stroke-width="34" stroke-linecap="round"/>
+    <use href="#wp-flow-b" stroke="url(#wp-ribbon-b)" stroke-width="26" stroke-linecap="round"/>
+  </g>
+
+  <!-- fine flowing light lines along the ribbons -->
+  <g stroke="url(#wp-line)" stroke-linecap="round" fill="none">
+    <use href="#wp-flow-a" stroke-width="2.2" opacity=".95"/>
+    <use href="#wp-flow-a" stroke-width="1.4" opacity=".7" transform="translate(0 14)"/>
+    <use href="#wp-flow-a" stroke-width="1.2" opacity=".55" transform="translate(0 30)"/>
+    <use href="#wp-flow-a" stroke-width="1" opacity=".4" transform="translate(0 48)"/>
+    <use href="#wp-flow-a" stroke-width=".9" opacity=".3" transform="translate(0 68)"/>
+    <use href="#wp-flow-a" stroke-width="1.3" opacity=".6" transform="translate(0 -16)"/>
+    <use href="#wp-flow-a" stroke-width="1" opacity=".42" transform="translate(0 -34)"/>
+    <use href="#wp-flow-a" stroke-width=".8" opacity=".28" transform="translate(0 -54)"/>
+    <use href="#wp-flow-b" stroke-width="2" opacity=".9"/>
+    <use href="#wp-flow-b" stroke-width="1.3" opacity=".65" transform="translate(0 16)"/>
+    <use href="#wp-flow-b" stroke-width="1.1" opacity=".5" transform="translate(0 34)"/>
+    <use href="#wp-flow-b" stroke-width=".9" opacity=".36" transform="translate(0 54)"/>
+    <use href="#wp-flow-b" stroke-width="1.2" opacity=".55" transform="translate(0 -18)"/>
+    <use href="#wp-flow-b" stroke-width=".9" opacity=".38" transform="translate(0 -38)"/>
+  </g>
+
+  <!-- bright crest where the ribbons cross the light -->
+  <ellipse cx="880" cy="612" rx="330" ry="46" fill="#e0e7ff" opacity=".34" filter="url(#wp-soft)" transform="rotate(-7 880 612)"/>
+  <ellipse cx="1040" cy="802" rx="300" ry="40" fill="#bae6fd" opacity=".3" filter="url(#wp-soft)" transform="rotate(-6 1040 802)"/>
+</svg>
+</div>
+<header id="chrome">
+  <div id="chrome-bg" aria-hidden="true"><div class="bg-layer"></div><div class="bg-layer"></div></div>
+  <div id="navrow">
+    <button id="btn-back" title="Back" data-i18n-title="html.back" aria-haspopup="menu" aria-expanded="false">←</button>
+    <button id="btn-worldline" title="Open tree (hover for mini tree)" data-i18n-title="html.openTreeMini" aria-haspopup="menu" aria-expanded="false">・</button>
+    <button id="btn-forward" title="Forward" data-i18n-title="html.forward" aria-haspopup="menu" aria-expanded="false">→</button>
+    <button id="btn-reload" title="Reload" data-i18n-title="html.reload">⟳</button>
+    <div id="address-wrap">
+      <input id="address" type="text" spellcheck="false" autocomplete="off">
+      <button id="btn-ai" title="Ask AI" data-i18n-title="html.askAi">AI</button>
+      <button id="btn-translate" title="Translate this page" data-i18n-title="translate.button" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h9M8.5 3v2c0 3.5-2 6.8-4.5 8.5M6 8.5c1.2 2.3 3.4 4.4 6 5.5"/><path d="M12.5 21l4.5-10 4.5 10M14.2 17.5h5.6"/></svg></button>
+      <div id="suggest" class="suggest-box" hidden></div>
+    </div>
+    <button id="btn-summary" title="Summarize (extractive, on-device)" data-i18n-title="summary.title" data-i18n="summary.button" aria-pressed="false">Summarize</button>
+    <div id="ext-actions" aria-label="Extensions" data-i18n-aria-label="html.extensions"></div>
+    <button id="btn-bookmark" class="icon-btn" title="Add bookmark" data-i18n-title="html.addBookmark">☆</button>
+    <button id="btn-library-save" class="icon-btn" title="Save to Archive" data-i18n-title="html.saveToArchive"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button>
+    <button id="btn-menu" title="Menu" data-i18n-title="html.menu">⋮</button>
+  </div>
+  <div id="tabrow">
+    <div id="modes">
+      <button data-mode="secret" data-i18n="mode.secret">Incognito</button>
+      <button data-mode="normal" data-i18n="mode.normal">Normal</button>
+      <button data-mode="temp" data-i18n="mode.temp">Temporary</button>
+    </div>
+    <button id="btn-sections" title="Choose / create a section" data-i18n-title="html.chooseSection">Section</button>
+    <button id="btn-new-tab" title="New tab" data-i18n-title="html.newTabTitle">＋</button>
+    <div id="tabs"></div>
+  </div>
+</header>
+
+<!-- Hover & Click: hovering ← lists the way back, hovering →
+     lists the branches; hovering an item cascades its children
+     into a new column on the right. Click jumps straight there;
+     clicking ← / → itself is the plain back / forward. -->
+<div id="back-branches" class="branch-branches" role="menu" aria-label="Hover &amp; Click" hidden></div>
+<div id="forward-branches" class="branch-branches" role="menu" aria-label="Hover &amp; Click" hidden></div>
+<!-- Mini tree: hovering ・ shows the neighbourhood of the current
+     node (grandparent / parent / siblings / children /
+     grandchildren) as a small tree; clicking ・ still opens the
+     full tree panel. -->
+<div id="mini-tree" role="menu" aria-label="Mini tree" data-i18n-aria-label="html.miniTree" hidden></div>
+<!-- Hover & Click cross popup is painted by a transparent
+     overlay window above the page (cross-overlay.html), not
+     by DOM here, so the page never shrinks. -->
+
+<main id="home">
+  <div id="home-bg" aria-hidden="true"><div class="bg-layer"></div><div class="bg-layer"></div></div>
+  <div id="home-inner">
+    <div id="home-hero"><img id="home-flow-icon" src="pararel-home-icon.png" alt="" aria-hidden="true"><img id="home-logo-mark" src="pararel-logo.png" alt="Pararel"><h1 id="home-logo">Pararel</h1></div>
+    <div id="home-search-wrap">
+    <form id="home-search" autocomplete="off">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+      <input id="home-search-input" type="text" spellcheck="false" autocomplete="off" aria-label="Search" data-i18n-aria-label="html.search">
+      <button id="home-search-btn" type="submit" title="Search" aria-label="Search" data-i18n-title="html.search" data-i18n-aria-label="html.search">→</button>
+    </form>
+    <div id="home-suggest" class="suggest-box" hidden></div>
+    </div>
+    <section id="tiles-panel">
+      <div id="tiles"></div>
+    </section>
+  </div>
+  <div id="widget-gallery" hidden>
+    <div id="widget-gallery-head">
+      <button id="btn-gallery-back" title="Back to Home" data-i18n-title="html.backToHomeTitle" data-i18n="html.backHome">← Home</button>
+      <h2 data-i18n="html.widgets">Widgets</h2>
+    </div>
+    <div id="widget-gallery-grid"></div>
+  </div>
+</main>
+
+<div id="section-panel" class="panel" hidden>
+  <div class="panel-head"><strong data-i18n="common.section">Section</strong>
+  <button class="panel-close" data-close="section-panel">×</button></div>
+  <div id="section-list"></div>
+  <div id="section-create">
+    <input id="section-new-name" type="text" placeholder="Name" data-i18n-placeholder="html.name">
+    <button id="btn-section-create" class="primary" title="Create section" data-i18n-title="html.createSection">＋</button>
+  </div>
+</div>
+
+<div id="tab-menu-panel" class="panel" hidden>
+  <div class="panel-head"><strong data-i18n="common.tabs">Tabs</strong>
+  <button class="panel-close" data-close="tab-menu-panel">×</button></div>
+  <div id="tab-menu-body"></div>
+</div>
+
+<div id="widget-menu-panel" class="panel" hidden>
+  <div class="panel-head"><strong id="widget-menu-title">Widgets</strong>
+  <button class="panel-close" data-close="widget-menu-panel">×</button></div>
+  <div id="widget-menu-body"></div>
+</div>
+
+<div id="search-panel" class="panel" hidden>
+  <div class="panel-head"><strong data-i18n="common.search">Search</strong>
+  <button class="panel-close" data-close="search-panel">×</button></div>
+  <section id="searchbox">
+    <input id="search-input" type="text">
+    <div id="search-options">
+      <label><span data-i18n="html.searchIn">Search in</span>
+        <select id="search-scope">
+          <option value="both" data-i18n="html.both">Both</option>
+          <option value="tabs" data-i18n="html.openTabs">Open tabs</option>
+          <option value="library" data-i18n="common.archive">Archive</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="field-content" checked><span data-i18n="html.content">Content</span></label>
+      <label><input type="checkbox" id="field-link" checked><span data-i18n="html.links">Links</span></label>
+      <label><input type="checkbox" id="field-memo" checked><span data-i18n="common.notes">Notes</span></label>
+      <span id="search-mode">
+        <button data-search-mode="AND" class="on">AND</button><button data-search-mode="OR">OR</button>
+      </span>
+    </div>
+  </section>
+  <div id="search-results" hidden></div>
+</div>
+
+<div id="worldline-panel" class="panel" hidden>
+  <div class="panel-head"><strong data-i18n="common.tree">Tree</strong><button class="panel-close" data-close="worldline-panel">×</button></div>
+  <div id="worldline-tree"></div>
+  <div id="worldline-resize" title="Drag to resize" data-i18n-title="html.dragResize"></div>
+</div>
+
+<div id="menu-panel" class="panel" hidden>
+  <div class="panel-head"><strong data-i18n="html.menu">Menu</strong>
+  <button class="panel-close" data-close="menu-panel">×</button></div>
+  <div id="menu-body"></div>
+</div>
+
+<div id="dialog" class="panel" hidden>
+  <div class="panel-head"><strong id="dialog-title"></strong>
+  <button class="panel-close" data-close="dialog">×</button></div>
+  <div id="dialog-body"></div>
+</div>
+
+<div id="settings-panel" class="panel" hidden>
+  <div class="panel-head"><strong data-i18n="common.settings">Settings</strong>
+  <button class="panel-close" data-close="settings-panel">×</button></div>
+  <div id="settings-body"></div>
+</div>
+
+<div id="ai-panel" class="panel" hidden>
+  <div class="panel-head"><strong>AI</strong>
+  <button class="panel-close" data-close="ai-panel">×</button></div>
+  <img id="ai-avatar" src="ai-avatar.webp" alt="" hidden>
+  <div id="ai-messages"></div>
+  <div id="ai-quick">
+    <button data-ai-quick-key="html.aiSummarizePrompt" data-i18n="html.aiSummarize">Summarize</button>
+    <button data-ai-quick-key="html.aiPointsPrompt" data-i18n="html.aiPoints">Key points</button>
+    <button data-ai-quick-key="html.aiChatPrompt" data-i18n="html.aiChat">Chat</button>
+  </div>
+  <label id="ai-attach-row"><input type="checkbox" id="ai-attach" checked>
+    <span id="ai-attach-label">Attach page content</span></label>
+  <div id="ai-compose">
+    <textarea id="ai-input" rows="2" placeholder="Ask something" data-i18n-placeholder="html.aiPlaceholder"></textarea>
+    <button id="ai-send" class="primary" title="Send" data-i18n-title="html.send" data-i18n="html.send">Send</button>
+  </div>
+</div>
+
+<div id="summary-panel" class="panel" hidden>
+  <div class="panel-head"><strong data-i18n="summary.title">Summary (extractive, on-device)</strong>
+  <button class="panel-close" data-close="summary-panel">×</button></div>
+  <div id="summary-body"></div>
+</div>
+
+<div id="findbar" hidden>
+  <input id="find-input" type="text" spellcheck="false" autocomplete="off" aria-label="Find in page" data-i18n-aria-label="html.findInPage">
+  <span id="find-count"></span>
+  <button id="find-prev" title="Previous (Shift+F3)" data-i18n-title="html.previous">↑</button>
+  <button id="find-next" title="Next (F3)" data-i18n-title="html.next">↓</button>
+  <button id="find-close" title="Close (Esc)" data-i18n-title="html.closeEsc">×</button>
+</div>
+
+<div id="toast" hidden></div>
+
+<!-- First-launch setup wizard: welcome → theme → AI on/off →
+     provider/API key → done. Built step by step in app.js. -->
+<div id="onboarding" hidden>
+  <div id="onboarding-card">
+    <div id="onboarding-body"></div>
+  </div>
+</div>
+
+<!-- Getting-started tutorial: shown once after setup, replayable
+     from Settings. Built page by page in app.js. -->
+<div id="first-tutorial" hidden>
+  <div id="first-tutorial-card">
+    <div id="first-tutorial-body"></div>
+  </div>
+</div>
+
+<!-- Startup motion: the P sits in the centre while its ring is
+     drawn around it, then the P moves left and "ararel" moves
+     right to form the Pararel wordmark. Click or any key skips it. -->
+<div id="splash" hidden aria-hidden="true">
+  <canvas id="splash-canvas"></canvas>
+</div>
+
+<script src="../i18n.js"></script>
+<script src="../locales/en.js"></script>
+<script src="../locales/ja.js"></script>
+<script src="../locales/es.js"></script>
+<script src="../locales/pt.js"></script>
+<script src="../locales/fr.js"></script>
+<script src="../locales/ru.js"></script>
+<script src="../locales/zh.js"></script>
+<script src="../locales/hi.js"></script>
+<script src="../logic.js"></script>
+<script src="../ai.js"></script>
+<script src="../pararel-api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

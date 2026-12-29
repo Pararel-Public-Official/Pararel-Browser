@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.pararel.browser</id>
+  <name>Pararel</name>
+  <summary>Browser with branching worldline history</summary>
+  <developer id="org.pararel">
+    <name>Pararel contributors</name>
+  </developer>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      Pararel keeps every branch of your browsing history as a
+      worldline you can jump back into. Going back and opening a
+      different page does not lose the future you came from.
+      Normal, secret and temporary modes, sections with separate
+      cookies, tile bookmarks and a searchable library.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.pararel.browser.desktop</launchable>
+  <provides>
+    <binary>pararel</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0-p1.4-x1.0-xp1.0" date="2026-12-26"/>
+  </releases>
+</component>

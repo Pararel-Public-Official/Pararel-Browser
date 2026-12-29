@@ -1,0 +1,75 @@
+{
+  "author": "Pararel",
+  "build": {
+    "appId": "org.pararel.browser",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "category": "Network",
+      "description": "Pararel keeps every branch of your browsing history as a worldline you can jump back into. Normal, secret and temporary modes, sections, tile bookmarks and a searchable library.",
+      "icon": "build/icons",
+      "synopsis": "Browser with branching worldline history",
+      "target": [
+        "tar.gz"
+      ]
+    },
+    "productName": "Pararel",
+    "win": {
+      "icon": "build/icon.ico",
+      "signExecutable": false,
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "Pararel-${version}-win-${arch}-setup.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "portable": {
+      "artifactName": "Pararel-${version}-win-${arch}-portable.exe"
+    },
+    "asarUnpack": [
+      "src/pdf/**"
+    ]
+  },
+  "description": "Pararel — a browser with branching worldline history, temporary tabs, sections, bookmarks and a library",
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
+  },
+  "license": "MIT",
+  "main": "src/main.js",
+  "name": "pararel",
+  "scripts": {
+    "check": "node --check src/version.js && node --check src/pararel-api.js && node --check src/summary.js && node --check src/i18n.js && node --check src/locales/en.js && node --check src/locales/ja.js && node --check src/locales/es.js && node --check src/locales/pt.js && node --check src/locales/fr.js && node --check src/locales/ru.js && node --check src/locales/zh.js && node --check src/locales/hi.js && node --check src/main.js && node --check src/preload.js && node --check src/preload-cross.js && node --check src/preload-menu.js && node --check src/preload-panel.js && node --check src/preload-view.js && node --check src/preload-extension.js && node --check src/logic.js && node --check src/passwords.js && node --check src/hello.js && node --check src/ai.js && node --check src/extensions.js && node --check src/sync.js && node --check src/renderer/app.js && node --check src/paradox-api/index.js && node --check src/paradox-api/platform.js && node --check src/update.js && node --check src/update-helper.js && node --check src/translate.js && node --check src/pdf-extract.js && node --check src/preload-pdf.js && node --check src/renderer/pdf-overlay.js && node --check src/renderer/pdf-colors.mjs && node --check src/pdf-viewer-api.mjs && node --check src/renderer/pararel-pdf-viewer-api.mjs",
+    "dist": "electron-builder --linux tar.gz",
+    "dist:dir": "electron-builder --linux dir",
+    "dist:win": "electron-builder --win dir --x64",
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist:win:nsis": "electron-builder --win nsis --x64",
+    "dist:flatpak": "electron-builder --linux dir && sh flatpak/build-flatpak.sh",
+    "format": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"scripts/**/*.js\"",
+    "dist:win:portable": "electron-builder --win portable --x64"
+  },
+  "version": "1.0.0",
+  "pararelVersion": "1.0-p1.23-x1.0-xp1.1",
+  "paradoxApiVersion": "x1.0-xp1.1",
+  "pararelApiVersion": "a1.2",
+  "pararelChannel": "public"
+}

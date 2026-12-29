@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ja" data-theme="light" data-ui="pararel">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob: https: http:">
+<title>Panel</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* styles.css paints an opaque body background per theme/UI
+     (html[data-theme] body, higher specificity than html,body);
+     the overlay slack must stay transparent or it shows as a
+     grey rectangle around the panel. */
+  html, body,
+  html[data-theme] body,
+  html[data-ui="pararel"][data-theme] body,
+  html[data-ui="rainbow"][data-theme] body,
+  html[data-ui="rainbow"][data-theme="dark"] body {
+    margin: 0; padding: 0; background: transparent !important;
+    overflow: hidden; width: 100%; height: 100%;
+  }
+  /* Keep the clone's shadow inside the 20px slack so it is not
+     clipped into a visible rectangle edge. */
+  #root { --shadow-lift: 0 2px 12px rgba(0,0,0,.18); --shadow-soft: 0 2px 12px rgba(0,0,0,.18); }
+  #root { position: absolute; inset: 0; }
+  #root > * { animation: none !important; }
+</style>
+<style id="paradox-user-css"></style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+'use strict';
+/* Mirror of a panel/popup element from the main window, shown in
+   a transparent overlay window above the page so the page view
+   never has to shrink (Pararel UI). The main renderer owns the
+   real DOM and all handlers; this window only displays a clone
+   and forwards user events back with an element path. */
+const root = document.getElementById('root');
+let clone = null;
+let lastHoverPath = null;
+
+function pathOf(el) {
+  const path = [];
+  let node = el;
+  while (node && node !== clone) {
+    const parent = node.parentElement;
+    if (!parent) return null;
+    path.unshift([...parent.children].indexOf(node));
+    node = parent;
+  }
+  return node === clone ? path : null;
+}
+function byPath(path) {
+  let node = clone;
+  for (const i of path || []) {
+    if (!node) return null;
+    node = node.children[i];
+  }
+  return node || null;
+}
+function send(type, el, extra) {
+  const path = el ? pathOf(el) : null;
+  if (el && !path) return;
+  window.panelOverlay.sendEvent({ type, path, ...(extra || {}) });
+}
+
+function render(p) {
+  document.documentElement.dataset.theme = p.theme || 'light';
+  document.documentElement.dataset.ui = p.ui || 'pararel';
+  document.documentElement.dataset.color = p.color || 'violet';
+  document.documentElement.lang = p.lang || 'ja';
+  document.body.className = p.bodyClass || '';
+  document.getElementById('paradox-user-css').textContent = p.userCss || '';
+
+  /* Preserve focus, caret and scroll positions across re-clones. */
+  const active = document.activeElement;
+  const activePath =
+    clone && active && clone.contains(active) ? pathOf(active) : null;
+  const selStart =
+    active && typeof active.selectionStart === 'number'
+      ? active.selectionStart
+      : null;
+  const selEnd =
+    active && typeof active.selectionEnd === 'number'
+      ? active.selectionEnd
+      : null;
+  const scrolls = [];
+  if (clone) {
+    const walk = (node, path) => {
+      if (node.scrollTop || node.scrollLeft) {
+        scrolls.push({ path, top: node.scrollTop, left: node.scrollLeft });
+      }
+      [...node.children].forEach((child, i) => walk(child, [...path, i]));
+    };
+    walk(clone, []);
+  }
+
+  const tpl = document.createElement('template');
+  tpl.innerHTML = p.html.trim();
+  const next = tpl.content.firstElementChild;
+  if (!next) return;
+  next.removeAttribute('hidden');
+  next.classList.remove('panel-mirrored');
+  next.style.position = 'absolute';
+  next.style.left = (p.offsetX || 0) + 'px';
+  next.style.top = (p.offsetY || 0) + 'px';
+  next.style.right = 'auto';
+  next.style.bottom = 'auto';
+  next.style.width = p.rect.width + 'px';
+  next.style.height = p.rect.height + 'px';
+  next.style.margin = '0';
+  next.style.transform = 'none';
+  next.style.maxHeight = 'none';
+  /* The clone's inline width is the real panel width; stylesheet
+     max-widths use 100vw, which in this overlay window is only
+     the panel's own width and would squash it (tree panel). */
+  next.style.maxWidth = 'none';
+  root.replaceChildren(next);
+  clone = next;
+
+  for (const v of p.values || []) {
+    const el = byPath(v.path);
+    if (!el) continue;
+    if ('value' in el && el.value !== v.value) el.value = v.value;
+    if ('checked' in el) el.checked = !!v.checked;
+  }
+  for (const s of scrolls) {
+    const el = byPath(s.path);
+    if (el) {
+      el.scrollTop = s.top;
+      el.scrollLeft = s.left;
+    }
+  }
+  const focusPath = activePath || p.focusPath;
+  if (focusPath) {
+    const el = byPath(focusPath);
+    if (el && typeof el.focus === 'function') {
+      el.focus({ preventScroll: true });
+      if (selStart != null && typeof el.setSelectionRange === 'function') {
+        try {
+          el.setSelectionRange(selStart, selEnd);
+        } catch (_e) { /* not a text field */ }
+      }
+    }
+  }
+}
+
+root.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a');
+  if (a) e.preventDefault();
+  send('click', e.target);
+});
+root.addEventListener('input', (e) => {
+  send('input', e.target, {
+    value: 'value' in e.target ? e.target.value : undefined,
+    checked: 'checked' in e.target ? e.target.checked : undefined
+  });
+});
+root.addEventListener('change', (e) => {
+  send('change', e.target, {
+    value: 'value' in e.target ? e.target.value : undefined,
+    checked: 'checked' in e.target ? e.target.checked : undefined
+  });
+});
+root.addEventListener('keydown', (e) => {
+  send('keydown', e.target, {
+    key: e.key,
+    code: e.code,
+    ctrlKey: e.ctrlKey,
+    metaKey: e.metaKey,
+    altKey: e.altKey,
+    shiftKey: e.shiftKey
+  });
+});
+root.addEventListener('mouseover', (e) => {
+  const path = pathOf(e.target);
+  if (!path) return;
+  const key = path.join(',');
+  if (key === lastHoverPath) return;
+  lastHoverPath = key;
+  send('mouseover', e.target);
+});
+/* Entering/leaving this window is entering/leaving the mirrored
+   popup: the real DOM is visibility:hidden in the main window,
+   so its mouseenter/mouseleave never fire on their own. Without
+   this, moving from the anchor button into the cascade did not
+   cancel the button's close timer, and moving out of the
+   cascade to the page never scheduled a close. The slack
+   around the clone counts as inside, which gives the hover a
+   small buffer. */
+document.documentElement.addEventListener('mouseenter', () => {
+  window.panelOverlay.sendEvent({ type: 'overlay-enter', path: [] });
+});
+document.documentElement.addEventListener('mouseleave', () => {
+  lastHoverPath = null;
+  window.panelOverlay.sendEvent({ type: 'overlay-leave', path: [] });
+});
+root.addEventListener('contextmenu', (e) => {
+  const t = e.target;
+  const editable =
+    t &&
+    (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+  e.preventDefault();
+  send('contextmenu', t, {
+    clientX: e.clientX,
+    clientY: e.clientY,
+    hasSelection:
+      typeof t.selectionStart === 'number' &&
+      t.selectionEnd > t.selectionStart,
+    readOnly: !!t.readOnly || !!t.disabled
+  });
+});
+document.addEventListener('submit', (e) => e.preventDefault(), true);
+/* Teleporter drag in the tree panel: forward drag start /
+   drop / end by element path; the renderer owns the state. */
+root.addEventListener('dragstart', (e) => {
+  send('dragstart', e.target);
+});
+root.addEventListener('dragover', (e) => {
+  e.preventDefault();
+});
+root.addEventListener('drop', (e) => {
+  e.preventDefault();
+  send('drop', e.target);
+});
+root.addEventListener('dragend', (e) => {
+  send('dragend', e.target);
+});
+
+/* Drag a rectangle over tree rows to enclose a range; the
+   selected node ids go back to the renderer, which opens the
+   detach dialog. Plain clicks still forward as clicks. */
+let treeDrag = null;
+let suppressClick = false;
+root.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || !clone) return;
+  const row = e.target.closest && e.target.closest('.wl-node');
+  if (!row || e.target.closest('button, .wl-dot, .tp-badge')) return;
+  treeDrag = { x: e.clientX, y: e.clientY, active: false, rect: null };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!treeDrag || !clone) return;
+  if (
+    !treeDrag.active &&
+    Math.hypot(e.clientX - treeDrag.x, e.clientY - treeDrag.y) < 6
+  ) {
+    return;
+  }
+  const inner = clone.querySelector('.wl-inner');
+  if (!inner) return;
+  if (!treeDrag.active) {
+    treeDrag.active = true;
+    treeDrag.rect = document.createElement('div');
+    treeDrag.rect.className = 'wl-select-rect';
+    inner.appendChild(treeDrag.rect);
+  }
+  const box = inner.getBoundingClientRect();
+  const x1 = Math.min(treeDrag.x, e.clientX) - box.left;
+  const y1 = Math.min(treeDrag.y, e.clientY) - box.top;
+  const x2 = Math.max(treeDrag.x, e.clientX) - box.left;
+  const y2 = Math.max(treeDrag.y, e.clientY) - box.top;
+  treeDrag.rect.style.left = x1 + 'px';
+  treeDrag.rect.style.top = y1 + 'px';
+  treeDrag.rect.style.width = x2 - x1 + 'px';
+  treeDrag.rect.style.height = y2 - y1 + 'px';
+  inner.querySelectorAll('.wl-node').forEach((r) => {
+    const rr = r.getBoundingClientRect();
+    const top = rr.top - box.top;
+    r.classList.toggle(
+      'wl-selected',
+      top + rr.height > y1 && top < y2
+    );
+  });
+});
+document.addEventListener('pointerup', () => {
+  if (!treeDrag) return;
+  const wasActive = treeDrag.active;
+  treeDrag = null;
+  if (!wasActive || !clone) return;
+  suppressClick = true;
+  setTimeout(() => { suppressClick = false; }, 0);
+  const ids = [...clone.querySelectorAll('.wl-node.wl-selected')].map(
+    (r) => r.dataset.nodeId
+  );
+  clone
+    .querySelectorAll('.wl-selected')
+    .forEach((r) => r.classList.remove('wl-selected'));
+  const rect = clone.querySelector('.wl-select-rect');
+  if (rect) rect.remove();
+  if (ids.length) {
+    window.panelOverlay.sendEvent({ type: 'tree-select', path: [], nodeIds: ids });
+  }
+});
+root.addEventListener('click', (e) => {
+  if (suppressClick) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
+
+window.panelOverlay.onRender(render);
+window.panelOverlay.onCommand((cmd) => {
+  if (!cmd) return;
+  const el = byPath(cmd.path);
+  if (!el) return;
+  el.focus();
+  if (cmd.command === 'paste') {
+    if (!document.execCommand('paste')) {
+      navigator.clipboard
+        .readText()
+        .then((text) => {
+          document.execCommand('insertText', false, text);
+        })
+        .catch(() => {});
+    }
+  } else {
+    document.execCommand(cmd.command);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+#!/bin/sh
+# zypak (from org.electronjs.Electron2.BaseApp) lets Chromium's
+# own sandbox work inside the Flatpak sandbox.
+exec zypak-wrapper /app/lib/org.pararel.browser/pararel \
+  --ozone-platform-hint=auto "$@"

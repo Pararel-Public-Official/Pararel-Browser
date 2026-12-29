@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hover &amp; Click</title>
+<style>
+  /* Transparent overlay window: only the chips paint, the
+     page shows through between them. Chips are 132x30; the
+     main renderer computes each chip's offset from the
+     anchor (ancestors in a row receding left from the focus)
+     and where the anchor sits inside this window.
+
+     The window is sized once per open session with slack
+     around the chips and then stays put while hovering, so
+     this page's job on re-centre is only to move chips
+     inside it. Chip elements are pooled by node id and
+     diffed, never rebuilt wholesale: rebuilding used to
+     destroy the element under the cursor on every hover,
+     firing mouseleave/mouseenter pairs, reloading favicon
+     images, and repainting every shadow — visible as a
+     flicker/shake, worst on software rendering. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    overflow: hidden;
+    background: transparent;
+    font-family: "Noto Sans JP", "Hiragino Sans", sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  .cross-node {
+    position: absolute;
+    left: 0; top: 0;
+    display: flex; align-items: center; gap: 5px;
+    width: 132px; height: 30px;
+    padding: 2px 8px; text-align: left;
+    border-radius: 9px;
+    border: 1px solid rgba(var(--pale-rgb, 180,190,255), .5);
+    background: rgba(var(--panel-rgb, 30,30,50), .92);
+    color: var(--ink-soft, #e8eaf6); font-size: 11.5px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    cursor: pointer;
+    /* Chips whose screen position actually changes (sibling
+       column reordering, the ancestor row sliding at the
+       left edge) glide; chips that keep their screen
+       position — most of them, by design — get an unchanged
+       transform and do not move at all. New chips fade in,
+       removed chips fade out. Nothing here animates the
+       centre chip away from the cursor. */
+    transition:
+      transform .11s ease-out,
+      opacity .09s ease-out,
+      background-color .07s ease-out,
+      border-color .07s ease-out;
+  }
+  .cross-node:hover { background: rgba(var(--accent-rgb, 90,90,220), .55); color: #fff; }
+  .cross-node.focus {
+    background: rgba(var(--accent-rgb, 90,90,220), .75); color: #fff;
+    border-color: rgba(var(--pale-rgb, 180,190,255), .95);
+    box-shadow: 0 0 0 1px rgba(var(--pale-rgb, 180,190,255), .6), 0 2px 6px rgba(0,0,0,.25);
+  }
+  .cross-node.origin { border-style: dashed; }
+  .cross-node.ellipsis { cursor: default; opacity: .75; }
+  .cross-node.ellipsis.more { cursor: pointer; opacity: .9; }
+  .cross-node.ellipsis:hover {
+    background: rgba(var(--panel-rgb, 30,30,50), .92); color: var(--ink-soft, #e8eaf6);
+  }
+  .cross-node.leaving { opacity: 0 !important; pointer-events: none; }
+  /* Teleporter portals: coloured ring + vortex mark, in the
+     mode's dedicated direction. Dormant = faded + dashed. */
+  html[data-ui] .cross-node.teleporter {
+    border: 2px solid var(--tp-color, #8b5cf6);
+    box-shadow: 0 0 0 1px var(--tp-color, #8b5cf6), 0 2px 8px rgba(0,0,0,.22);
+  }
+  .cross-node.teleporter .site-icon {
+    background: var(--tp-color, #8b5cf6); color: #fff; border-radius: 50%;
+  }
+  html[data-ui] .cross-node.teleporter.dormant {
+    opacity: .45; border-style: dashed; cursor: default;
+  }
+  html[data-ui] .cross-node.teleporter.portal-focus {
+    border: 3px solid #f59e0b;
+    box-shadow: 0 0 0 2px var(--tp-color, #8b5cf6), 0 2px 10px rgba(0,0,0,.25);
+  }
+  .cross-node.teleporter .cross-relation { display: block; }
+  .tv-lines line.tp-line, .tv-lines path.tp-line {
+    stroke-dasharray: 5 5;
+  }
+  /* Chrome-like chips in Pararel UI (white in light, Chrome
+     dark surface in dark); Rainbow Glass gets frosted chips
+     below (more opaque, since this overlay cannot blur the
+     page behind it). */
+  html[data-ui="pararel"] .cross-node {
+    border-radius: 10px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-family: Roboto, "Noto Sans JP", sans-serif;
+  }
+  html[data-ui="pararel"][data-theme="light"] .cross-node {
+    background: #ffffff; color: #2c3037;
+    border-color: #e6e8ec;
+    box-shadow: 0 1px 2px rgba(44,48,55,.10), 0 2px 8px rgba(44,48,55,.10);
+  }
+  html[data-ui="pararel"][data-theme="light"] .cross-node:hover {
+    background: #eef0f3; color: #2c3037; border-color: #c3d0e0;
+  }
+  html[data-ui="pararel"][data-theme="light"] .cross-node.ellipsis:hover {
+    background: #ffffff; color: #2c3037; border-color: #e6e8ec;
+  }
+  html[data-ui="pararel"][data-theme="light"] .cross-node.focus {
+    background: #e7edf4; color: #2c3037; border-color: #41679c;
+    box-shadow: 0 0 0 1px #41679c, 0 1px 3px rgba(44,48,55,.14);
+  }
+  html[data-ui="pararel"][data-theme="dark"] .cross-node {
+    background: #272b31; color: #e3e6ea;
+    border-color: #3a4048;
+    box-shadow: 0 1px 2px rgba(0,0,0,.28), 0 2px 8px rgba(0,0,0,.30);
+  }
+  html[data-ui="pararel"][data-theme="dark"] .cross-node:hover {
+    background: #363c44; color: #e3e6ea; border-color: #7d99bd;
+  }
+  html[data-ui="pararel"][data-theme="dark"] .cross-node.ellipsis:hover {
+    background: #272b31; color: #e3e6ea; border-color: #3a4048;
+  }
+  html[data-ui="pararel"][data-theme="dark"] .cross-node.focus {
+    background: rgba(157,185,218,.18); color: #e3e6ea; border-color: #9db9da;
+    box-shadow: 0 0 0 1px #9db9da, 0 1px 3px rgba(0,0,0,.32);
+  }
+  html[data-ui="rainbow"] .cross-node {
+    border-radius: 999px; padding: 2px 10px; font-size: 12px;
+  }
+  html[data-ui="rainbow"][data-theme="light"] .cross-node {
+    background: linear-gradient(150deg, rgba(255,238,232,.88), rgba(255,255,255,.84) 50%, rgba(216,244,255,.88));
+    color: #26303a; border-color: rgba(255,255,255,.9);
+    box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(70,90,120,.28);
+  }
+  html[data-ui="rainbow"][data-theme="light"] .cross-node:hover,
+  html[data-ui="rainbow"][data-theme="light"] .cross-node.focus {
+    background: linear-gradient(150deg, rgba(255,226,214,.95), rgba(255,255,255,.92) 50%, rgba(190,236,255,.95));
+    color: #1c2733; border-color: rgba(var(--accent-rgb, 56,189,248), .8);
+  }
+  html[data-ui="rainbow"][data-theme="dark"] .cross-node {
+    background: linear-gradient(150deg, rgba(26,62,74,.9), rgba(16,42,52,.88) 55%, rgba(18,52,48,.9));
+    color: #f2f6fa; border-color: rgba(255,255,255,.42);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.45);
+  }
+  html[data-ui="rainbow"][data-theme="dark"] .cross-node:hover,
+  html[data-ui="rainbow"][data-theme="dark"] .cross-node.focus {
+    background: linear-gradient(150deg, rgba(36,84,98,.95), rgba(24,58,70,.94) 55%, rgba(24,74,64,.95));
+    color: #fff; border-color: rgba(var(--accent-mid-rgb, 125,211,252), .9);
+  }
+  /* T-VH&C mini tree: a fixed card that always sits under
+     the H&C button — its shape, size, position and
+     orientation never change. Focus node in the centre,
+     ancestors left, children right, siblings above/below,
+     parent-child connector lines, big pill chips with disc
+     icons packed tight. Focus moves slide only the tree
+     inside the card (chips and lines transition) so the
+     new focus lands in the centre; the card itself has no
+     transform/size transition and is never dragged. The
+     mock's slide took ~680ms; this is a bit faster at
+     240ms. */
+  .tv-card {
+    position: absolute; left: 0; top: 0;
+    border-radius: 18px;
+    border: 1px solid rgba(var(--pale-rgb, 180,190,255), .5);
+    background: rgba(var(--panel-rgb, 30,30,50), .96);
+    color: var(--ink-soft, #e8eaf6);
+    box-shadow: 0 10px 32px rgba(0,0,0,.28);
+    /* No transform/width/height transition: the card never
+       moves or resizes. Only the fade-in animates. */
+    transition: opacity .12s ease-out;
+  }
+  html[data-ui="pararel"][data-theme="light"] .tv-card {
+    background: #fffdf7; color: #2c3037; border-color: #e6e2d8;
+  }
+  html[data-ui="pararel"][data-theme="dark"] .tv-card {
+    background: #272b31; color: #e3e6ea; border-color: #3a4048;
+  }
+  html[data-ui="rainbow"][data-theme="light"] .tv-card {
+    background: linear-gradient(150deg, rgba(255,244,238,.96), rgba(255,255,255,.94) 50%, rgba(226,246,255,.96));
+    color: #26303a; border-color: rgba(255,255,255,.9);
+  }
+  html[data-ui="rainbow"][data-theme="dark"] .tv-card {
+    background: linear-gradient(150deg, rgba(26,62,74,.96), rgba(16,42,52,.94) 55%, rgba(18,52,48,.96));
+    color: #f2f6fa; border-color: rgba(255,255,255,.42);
+  }
+  .tv-head {
+    position: absolute; left: 16px; right: 16px; top: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px; font-weight: 700; line-height: 1.4;
+  }
+  .tv-head .tv-drag { font-size: 12px; font-weight: 500; opacity: .55; }
+  .tv-foot {
+    position: absolute; left: 0; right: 0; bottom: 14px;
+    text-align: center; font-size: 12.5px; line-height: 1.4; opacity: .6;
+    pointer-events: none;
+  }
+  .tv-lines {
+    position: absolute; left: 0; top: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; overflow: visible;
+  }
+  .tv-lines line {
+    stroke: rgba(110,118,130,.85); stroke-width: 2;
+    transition:
+      x1 .24s cubic-bezier(.2,.8,.25,1),
+      y1 .24s cubic-bezier(.2,.8,.25,1),
+      x2 .24s cubic-bezier(.2,.8,.25,1),
+      y2 .24s cubic-bezier(.2,.8,.25,1),
+      opacity .12s ease-out;
+  }
+  .cross-node.treeview {
+    border-radius: 999px;
+    padding: 3px 14px 3px 6px;
+    font-size: 15px;
+    gap: 8px;
+    transition:
+      transform .24s cubic-bezier(.2,.8,.25,1),
+      opacity .12s ease-out,
+      background-color .07s ease-out,
+      border-color .07s ease-out;
+  }
+  .cross-node.treeview .site-icon {
+    width: 26px; height: 26px; border-radius: 50%;
+    font-size: 13px;
+  }
+  .cross-node.treeview .site-icon img { width: 26px; height: 26px; }
+  .cross-node.treeview .cross-title { font-weight: 600; }
+  html[data-ui] .cross-node.treeview.focus {
+    border: 3px solid #f59e0b;
+    box-shadow: 0 0 0 1px rgba(245,158,11,.45), 0 2px 8px rgba(0,0,0,.2);
+  }
+  .cross-node.treeview.focus .cross-title { font-weight: 800; }
+  .cross-node.treeview.ellipsis .site-icon { background: #9ca3af; }
+  body.no-anim .cross-node,
+  body.no-anim .tv-card,
+  body.no-anim .tv-lines line,
+  body.no-anim .tv-lines path { transition: none !important; }
+  /* Gravity: gravity-well card. Dashed concentric ellipse
+     rings (near / far relations) and a soft glow at the
+     centre, behind the chips; chips are big pills with a
+     relation label under the title; connectors are curves.
+     Focus moves glide chips to their new orbits (240ms). */
+  .gravity-rings {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: visible;
+  }
+  .gravity-rings ellipse {
+    fill: none; stroke: rgba(120,140,180,.45);
+    stroke-width: 1.5; stroke-dasharray: 7 7;
+  }
+  .gravity-glow {
+    position: absolute; left: 50%; top: 50%;
+    width: 560px; height: 340px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center,
+      rgba(147,197,253,.35), rgba(147,197,253,0) 70%);
+    pointer-events: none;
+  }
+  .gravity-ring-label {
+    position: absolute; font-size: 12px; opacity: .55;
+    pointer-events: none;
+  }
+  .tv-lines path {
+    fill: none; stroke: rgba(90,130,200,.75); stroke-width: 2;
+    transition: d .38s cubic-bezier(.2,.8,.25,1), opacity .12s ease-out;
+  }
+  /* Gravity trails + afterimages: when focus moves and
+     every chip re-orbits, a fading ghost stays at each
+     chip's old spot and a dotted trail links old to new,
+     so the eye can follow where everything went. The
+     previous centre's trail/ghost are orange and carry a
+     "previous centre" badge. Trails live under the chips
+     and never take pointer events. */
+  .gravity-trails {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: visible; z-index: 0;
+  }
+  .gravity-trails path {
+    fill: none; stroke: rgba(90,130,200,.55); stroke-width: 2;
+    stroke-dasharray: 3 6; stroke-linecap: round;
+    transition: opacity .65s ease-out;
+  }
+  .gravity-trails path.prev-centre {
+    stroke: rgba(245,158,11,.9); stroke-width: 3.5;
+  }
+  .cross-node.gravity { z-index: 2; }
+  .cross-node.gravity-ghost {
+    z-index: 1; pointer-events: none !important;
+    opacity: .42; filter: saturate(.4);
+    transition: opacity .65s ease-out !important;
+  }
+  .cross-node.gravity-ghost.prev-centre {
+    opacity: .55; border: 3px solid #f59e0b !important;
+    /* Above the chips so its badge stays readable where
+       the new centre lands on the old spot. */
+    z-index: 3;
+  }
+  .gravity-prev-badge {
+    position: absolute; top: -11px; right: 10px;
+    padding: 1px 8px; border-radius: 999px;
+    background: #f59e0b; color: #fff;
+    font-size: 10.5px; font-weight: 700; line-height: 1.5;
+    white-space: nowrap;
+  }
+  .cross-node.gravity {
+    border-radius: 16px;
+    padding: 4px 14px 4px 8px;
+    font-size: 15px; gap: 9px;
+    /* 380ms (was 240): slow enough to follow with the
+       trails, fast enough to keep key tempo. */
+    transition:
+      transform .38s cubic-bezier(.2,.8,.25,1),
+      opacity .25s ease-out,
+      background-color .07s ease-out,
+      border-color .07s ease-out;
+  }
+  .cross-node.gravity .site-icon {
+    width: 28px; height: 28px; border-radius: 50%; font-size: 13px;
+  }
+  .cross-node.gravity .site-icon img { width: 28px; height: 28px; }
+  .cross-node.gravity .cross-title { font-weight: 700; line-height: 1.15; }
+  html[data-ui] .cross-node.gravity.focus {
+    border: 3px solid #f59e0b;
+    box-shadow: 0 0 0 1px rgba(245,158,11,.45), 0 2px 10px rgba(0,0,0,.2);
+  }
+  html[data-ui] .cross-node.gravity.origin:not(.focus) {
+    border: 2px solid #2563eb; border-style: solid;
+  }
+  html[data-ui] .cross-node.gravity.origin.focus {
+    box-shadow: 0 0 0 3px rgba(37,99,235,.55),
+      0 0 0 5px rgba(245,158,11,.45), 0 2px 10px rgba(0,0,0,.2);
+  }
+  .cross-text {
+    flex: 1; min-width: 0;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .cross-relation {
+    display: none; font-size: 11px; font-weight: 500;
+    opacity: .6; line-height: 1.15;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cross-node.gravity .cross-relation { display: block; }
+  .cross-title {
+    flex: 1; min-width: 0; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .site-icon {
+    flex: none; width: 16px; height: 16px; border-radius: 4px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #fff; overflow: hidden;
+  }
+  .site-icon img { width: 16px; height: 16px; display: block; }
+</style>
+</head>
+<body>
+<script>
+'use strict';
+const api = window.crossOverlay;
+const send = (ev) => api.sendEvent(ev);
+
+const CHIP_W = 132;
+const CHIP_H = 30;
+
+/* Pooled chip elements by node id (the ellipsis chip keys
+   as '__ellipsis'), plus the last render's bookkeeping for
+   diffing and for the mouse-inside test. */
+const pool = new Map();
+let lastSession = null;
+let lastTheme = null;
+let lastVarsKey = null;
+let lastWindowKey = null;
+let chipBox = null; // {minX, minY, maxX, maxY} in window coords
+let lastRenderAt = 0;
+let mousePosAtRender = null;
+let mouseInBox = false;
+/* T-VH&C card + connector lines, pooled like the chips. */
+let cardEl = null;
+let cardHeadEl = null;
+let cardDragEl = null;
+let cardFootEl = null;
+let cardGravityEl = null;
+let linesEl = null;
+const linePool = new Map();
+/* Gravity trail bookkeeping: last render's chip centres
+   and focus key, plus live trail/ghost elements so a
+   rapid repeat keypress clears the old set instead of
+   stacking trails on trails. */
+let prevGravity = null; // Map key -> {cx, cy, transform}
+let prevGravityFocus = null;
+let trailsEl = null;
+const trailEls = new Set();
+
+function clearGravityTrails() {
+  for (const el of trailEls) el.remove();
+  trailEls.clear();
+  if (trailsEl) { trailsEl.remove(); trailsEl = null; }
+}
+
+function spawnGravityTrails(payload, chipsByKey, focusKey) {
+  /* Only a genuine focus change replaces the trail set;
+     unrelated re-renders must not wipe trails mid-fade. */
+  if (!prevGravity || !prevGravityFocus || focusKey === prevGravityFocus) return;
+  clearGravityTrails();
+  trailsEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  trailsEl.setAttribute('class', 'gravity-trails');
+  document.body.appendChild(trailsEl);
+  for (const [key, chip] of chipsByKey) {
+    const prev = prevGravity.get(key);
+    if (!prev) continue;
+    const cx = payload.offsetX + chip.dx;
+    const cy = payload.offsetY + chip.dy;
+    if (Math.hypot(cx - prev.cx, cy - prev.cy) < 8) continue;
+    const isPrevCentre = key === prevGravityFocus;
+    /* Dotted trail old centre -> new centre, bowed like
+       the orbit connectors. */
+    const mx = (prev.cx + cx) / 2;
+    const my = (prev.cy + cy) / 2;
+    const dx = cx - prev.cx;
+    const dy = cy - prev.cy;
+    const len = Math.hypot(dx, dy) || 1;
+    const bow = Math.min(36, len * 0.14);
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    if (isPrevCentre) path.setAttribute('class', 'prev-centre');
+    path.setAttribute('d',
+      'M ' + Math.round(prev.cx) + ' ' + Math.round(prev.cy) +
+      ' Q ' + Math.round(mx + (-dy / len) * bow) + ' ' +
+      Math.round(my + (dx / len) * bow) +
+      ' ' + Math.round(cx) + ' ' + Math.round(cy));
+    trailsEl.appendChild(path);
+    trailEls.add(path);
+    /* Afterimage: a clone of the chip as it was, left at
+       the old transform, fading out. The previous centre
+       gets an orange frame and a badge. */
+    const entry = pool.get(key);
+    if (entry) {
+      const ghost = entry.el.cloneNode(true);
+      ghost.classList.add('gravity-ghost');
+      ghost.classList.remove('focus', 'leaving');
+      if (isPrevCentre) {
+        ghost.classList.add('prev-centre');
+        const badge = document.createElement('span');
+        badge.className = 'gravity-prev-badge';
+        badge.textContent = (payload.card && payload.card.prevLabel) || '';
+        ghost.appendChild(badge);
+      }
+      ghost.style.transform = prev.transform;
+      ghost.style.width = entry.el.style.width;
+      ghost.style.height = entry.el.style.height;
+      document.body.appendChild(ghost);
+      trailEls.add(ghost);
+    }
+  }
+  if (!trailEls.size) { clearGravityTrails(); return; }
+  /* Hold briefly so the eye registers the old spots, then
+     fade everything out together. */
+  const mine = [...trailEls];
+  const svg = trailsEl;
+  setTimeout(() => {
+    for (const el of mine) el.style.opacity = '0';
+  }, 140);
+  setTimeout(() => {
+    for (const el of mine) { el.remove(); trailEls.delete(el); }
+    if (svg && trailsEl === svg && !trailEls.size) {
+      svg.remove();
+      trailsEl = null;
+    }
+  }, 850);
+}
+
+function setMouseInBox(inside) {
+  if (inside === mouseInBox) return;
+  mouseInBox = inside;
+  send({ type: inside ? 'enter' : 'leave' });
+}
+
+function makeChip(chip) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  const icon = document.createElement('span');
+  icon.className = 'site-icon';
+  btn.appendChild(icon);
+  const text = document.createElement('span');
+  text.className = 'cross-text';
+  const label = document.createElement('span');
+  label.className = 'cross-title';
+  const relation = document.createElement('span');
+  relation.className = 'cross-relation';
+  text.appendChild(label);
+  text.appendChild(relation);
+  btn.appendChild(text);
+  const entry = {
+    el: btn,
+    iconEl: icon,
+    labelEl: label,
+    relationEl: relation,
+    relation: null,
+    nodeId: chip.nodeId || null,
+    cls: null,
+    label: null,
+    title: null,
+    iconKey: null,
+    transform: null
+  };
+  /* Inert chips (the children ellipsis) send no events; the
+     ancestor ellipsis carries the next hidden ancestor's id.
+     Listeners are bound once for the element's whole life;
+     the node id never changes for a pooled element. */
+  if (entry.nodeId) {
+    btn.addEventListener('mouseenter', (e) => {
+      /* A chip that slides under a stationary cursor (T-VH&C
+         tree slide, hover re-centring at the screen edge)
+         fires mouseenter without the mouse moving; treating
+         that as a hover re-centres again and exploration
+         runs away on its own. mouseenter fires before the
+         mousemove that caused it, so compare positions: a
+         genuine entry comes from a different point than the
+         last recorded mouse position, a slide-induced one
+         happens exactly where the mouse already sat. */
+      if (
+        lastMousePos &&
+        Math.hypot(e.clientX - lastMousePos.x, e.clientY - lastMousePos.y) <
+          2 &&
+        Date.now() - lastMouseMoveAt > 80
+      ) {
+        return;
+      }
+      /* Stronger form for sliding layouts (Gravity re-orbit,
+         T-VH&C tree slide): a chip that arrives under a
+         cursor that has not moved since the render that
+         sent it there is not a hover, however the browser
+         timestamps the synthetic events. A genuine hover
+         moves the cursor after the render, so it passes. */
+      if (
+        Date.now() - lastRenderAt < 450 &&
+        mousePosAtRender &&
+        lastMousePos &&
+        Math.hypot(
+          lastMousePos.x - mousePosAtRender.x,
+          lastMousePos.y - mousePosAtRender.y
+        ) < 2
+      ) {
+        return;
+      }
+      send({ type: 'chip-enter', nodeId: entry.nodeId });
+    });
+    btn.addEventListener('mouseleave', () =>
+      send({ type: 'chip-leave', nodeId: entry.nodeId })
+    );
+    btn.addEventListener('click', (e) => {
+      if (e.button === 0) send({ type: 'chip-click', nodeId: entry.nodeId });
+    });
+  }
+  return entry;
+}
+
+function updateChip(entry, chip, offsetX, offsetY, noAnim) {
+  const cls = 'cross-node' + (chip.cls ? ' ' + chip.cls : '');
+  if (entry.cls !== cls) {
+    entry.cls = cls;
+    entry.el.className = cls;
+  }
+  if (chip.color) entry.el.style.setProperty('--tp-color', chip.color);
+  const title = chip.title || '';
+  if (entry.title !== title) {
+    entry.title = title;
+    entry.el.title = title;
+  }
+  const label = chip.label || '';
+  if (entry.label !== label) {
+    entry.label = label;
+    entry.labelEl.textContent = label;
+  }
+  const relation = chip.relation || '';
+  if (entry.relation !== relation) {
+    entry.relation = relation;
+    entry.relationEl.textContent = relation;
+  }
+  const iconKey = chip.icon
+    ? 'img:' + chip.icon
+    : 'txt:' + (chip.letter || '?') + ':' + (chip.tint || '');
+  if (entry.iconKey !== iconKey) {
+    entry.iconKey = iconKey;
+    entry.iconEl.innerHTML = '';
+    entry.iconEl.style.background = '';
+    if (chip.icon) {
+      const img = document.createElement('img');
+      img.src = chip.icon;
+      img.alt = '';
+      img.draggable = false;
+      entry.iconEl.appendChild(img);
+    } else {
+      entry.iconEl.textContent = chip.letter || '?';
+      if (chip.tint) {
+        entry.iconEl.style.background =
+          'rgba(' + chip.tint[0] + ',' + chip.tint[1] + ',' + chip.tint[2] + ',.55)';
+      }
+    }
+  }
+  const chipW = chip.w || CHIP_W;
+  const chipH = chip.h || CHIP_H;
+  if (entry.chipW !== chipW || entry.chipH !== chipH) {
+    entry.chipW = chipW;
+    entry.chipH = chipH;
+    entry.el.style.width = chipW + 'px';
+    entry.el.style.height = chipH + 'px';
+  }
+  const transform =
+    'translate(' +
+    Math.round(offsetX + chip.dx - chipW / 2) +
+    'px,' +
+    Math.round(offsetY + chip.dy - chipH / 2) +
+    'px)';
+  if (entry.transform !== transform) {
+    entry.transform = transform;
+    if (noAnim) entry.el.style.transition = 'none';
+    entry.el.style.transform = transform;
+    if (noAnim) {
+      /* Restore transitions after this paint so the next
+         genuine move glides again. */
+      requestAnimationFrame(() => {
+        entry.el.style.transition = '';
+      });
+    }
+  }
+}
+
+function render(payload) {
+  lastRenderAt = Date.now();
+  mousePosAtRender = lastMousePos ? { ...lastMousePos } : null;
+  if (payload.session !== lastSession) {
+    /* New open: drop the previous popup's chips outright
+       (the window was hidden) so the new set fades in
+       instead of morphing from the old layout. */
+    lastSession = payload.session;
+    for (const entry of pool.values()) entry.el.remove();
+    pool.clear();
+    lastWindowKey = null;
+    mouseInBox = false;
+    if (cardEl) cardEl.remove();
+    cardEl = cardHeadEl = cardDragEl = cardFootEl = null;
+    cardGravityEl = null;
+    if (linesEl) linesEl.remove();
+    linesEl = null;
+    linePool.clear();
+    clearGravityTrails();
+    prevGravity = null;
+    prevGravityFocus = null;
+  }
+  const theme = payload.theme || 'dark';
+  if (theme !== lastTheme) {
+    lastTheme = theme;
+    document.documentElement.dataset.theme = theme;
+  }
+  document.documentElement.dataset.ui = payload.ui || 'pararel';
+  document.documentElement.lang = payload.lang || 'en';
+  const vars = payload.vars || {};
+  const varsKey = JSON.stringify(vars);
+  if (varsKey !== lastVarsKey) {
+    lastVarsKey = varsKey;
+    for (const [name, value] of Object.entries(vars)) {
+      if (value) document.documentElement.style.setProperty(name, value);
+    }
+  }
+
+  /* If the window itself moved for this render (slack
+     overflow, keyboard anchor reset), chip transforms all
+     shift by the opposite amount; animating that would
+     slide every chip. Those renders are instant. */
+  const windowKey =
+    Math.round(payload.anchor.x - payload.offsetX) +
+    ',' +
+    Math.round(payload.anchor.y - payload.offsetY) +
+    ',' +
+    payload.width +
+    'x' +
+    payload.height;
+  const windowMoved = lastWindowKey !== null && windowKey !== lastWindowKey;
+  lastWindowKey = windowKey;
+  if (windowMoved) {
+    document.body.classList.add('no-anim');
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => document.body.classList.remove('no-anim'))
+    );
+  }
+
+  /* T-VH&C card + parent-child lines, behind the chips. */
+  if (payload.card) {
+    if (!cardEl) {
+      cardEl = document.createElement('div');
+      cardEl.className = 'tv-card';
+      const head = document.createElement('div');
+      head.className = 'tv-head';
+      cardHeadEl = document.createElement('span');
+      cardDragEl = document.createElement('span');
+      cardDragEl.className = 'tv-drag';
+      head.appendChild(cardHeadEl);
+      head.appendChild(cardDragEl);
+      cardFootEl = document.createElement('div');
+      cardFootEl.className = 'tv-foot';
+      cardEl.appendChild(head);
+      cardEl.appendChild(cardFootEl);
+      document.body.appendChild(cardEl);
+      cardEl.style.opacity = '0';
+      requestAnimationFrame(() => {
+        if (cardEl) cardEl.style.opacity = '';
+      });
+    }
+    if (payload.card.gravity && !cardGravityEl) {
+      cardGravityEl = document.createElement('div');
+      const glow = document.createElement('div');
+      glow.className = 'gravity-glow';
+      const rings = document.createElementNS(
+        'http://www.w3.org/2000/svg', 'svg'
+      );
+      rings.setAttribute('class', 'gravity-rings');
+      rings.setAttribute('viewBox',
+        '0 0 ' + payload.card.w + ' ' + payload.card.h);
+      for (const [rx, ry] of [[330, 150], [545, 205]]) {
+        const el = document.createElementNS(
+          'http://www.w3.org/2000/svg', 'ellipse'
+        );
+        el.setAttribute('cx', payload.card.w / 2);
+        el.setAttribute('cy', payload.card.h / 2);
+        el.setAttribute('rx', rx);
+        el.setAttribute('ry', ry);
+        rings.appendChild(el);
+      }
+      const near = document.createElement('span');
+      near.className = 'gravity-ring-label';
+      near.dataset.ring = 'near';
+      near.style.left = '58%'; near.style.top = '76%';
+      const far = document.createElement('span');
+      far.className = 'gravity-ring-label';
+      far.dataset.ring = 'far';
+      far.style.right = '26px'; far.style.bottom = '34px';
+      cardGravityEl.appendChild(glow);
+      cardGravityEl.appendChild(rings);
+      cardGravityEl.appendChild(near);
+      cardGravityEl.appendChild(far);
+      cardEl.insertBefore(cardGravityEl, cardEl.firstChild);
+    }
+    if (cardGravityEl) {
+      cardGravityEl.style.display = payload.card.gravity ? '' : 'none';
+      const near = cardGravityEl.querySelector('[data-ring="near"]');
+      const far = cardGravityEl.querySelector('[data-ring="far"]');
+      if (near) near.textContent = payload.card.nearLabel || '';
+      if (far) far.textContent = payload.card.farLabel || '';
+    }
+    cardHeadEl.textContent = payload.card.title || '';
+    cardDragEl.textContent = payload.card.drag || '';
+    cardFootEl.textContent = payload.card.hint || '';
+    cardEl.style.width = payload.card.w + 'px';
+    cardEl.style.height = payload.card.h + 'px';
+    cardEl.style.transform =
+      'translate(' +
+      Math.round(payload.offsetX + payload.card.x) +
+      'px,' +
+      Math.round(payload.offsetY + payload.card.y) +
+      'px)';
+  } else if (cardEl) {
+    cardEl.remove();
+    cardEl = cardHeadEl = cardDragEl = cardFootEl = null;
+    cardGravityEl = null;
+  }
+  const lineSeen = new Set();
+  if (payload.lines && payload.lines.length) {
+    if (!linesEl) {
+      linesEl = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'svg'
+      );
+      linesEl.setAttribute('class', 'tv-lines');
+      document.body.appendChild(linesEl);
+    }
+    for (const ln of payload.lines) {
+      lineSeen.add(ln.key);
+      let el = linePool.get(ln.key);
+      const wantTag = ln.curve ? 'path' : 'line';
+      if (el && el.tagName.toLowerCase() !== wantTag) {
+        el.remove();
+        linePool.delete(ln.key);
+        el = null;
+      }
+      if (!el) {
+        el = document.createElementNS(
+          'http://www.w3.org/2000/svg', wantTag
+        );
+        linePool.set(ln.key, el);
+        linesEl.appendChild(el);
+        el.style.opacity = '0';
+        requestAnimationFrame(() => {
+          el.style.opacity = '';
+        });
+      }
+      if (ln.color) el.style.stroke = ln.color;
+      el.classList.toggle('tp-line', !!ln.dash);
+      const x1 = payload.offsetX + ln.x1;
+      const y1 = payload.offsetY + ln.y1;
+      const x2 = payload.offsetX + ln.x2;
+      const y2 = payload.offsetY + ln.y2;
+      if (ln.curve) {
+        /* Quadratic curve bowed away from the centre, like
+           the mock's orbit connectors. */
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const bow = Math.min(42, len * 0.16);
+        const cx = mx + (-dy / len) * bow;
+        const cy = my + (dx / len) * bow;
+        el.setAttribute('d',
+          'M ' + Math.round(x1) + ' ' + Math.round(y1) +
+          ' Q ' + Math.round(cx) + ' ' + Math.round(cy) +
+          ' ' + Math.round(x2) + ' ' + Math.round(y2));
+      } else {
+        el.setAttribute('x1', Math.round(x1));
+        el.setAttribute('y1', Math.round(y1));
+        el.setAttribute('x2', Math.round(x2));
+        el.setAttribute('y2', Math.round(y2));
+      }
+    }
+  }
+  for (const [key, el] of linePool) {
+    if (lineSeen.has(key)) continue;
+    linePool.delete(key);
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 130);
+  }
+  if (linesEl && !lineSeen.size) {
+    linesEl.remove();
+    linesEl = null;
+  }
+
+  /* Gravity trails: spawn from the previous render's
+     positions before chips are updated to the new layout.
+     Hover-driven focus moves render the same way, so they
+     get trails too. Window moves are instant renders and
+     get none. */
+  const isGravity = !!(payload.card && payload.card.gravity);
+  const chipsByKey = new Map();
+  let gravityFocusKey = null;
+  for (const chip of payload.chips || []) {
+    const key = chip.key || chip.nodeId || '__ellipsis';
+    chipsByKey.set(key, chip);
+    if (isGravity && /(^| )focus( |$)/.test(chip.cls || '')) {
+      gravityFocusKey = key;
+    }
+  }
+  if (isGravity && !windowMoved) {
+    spawnGravityTrails(payload, chipsByKey, gravityFocusKey);
+  } else if (!isGravity) {
+    clearGravityTrails();
+    prevGravity = null;
+    prevGravityFocus = null;
+  }
+
+  const seen = new Set();
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const chip of payload.chips || []) {
+    const key = chip.key || chip.nodeId || '__ellipsis';
+    seen.add(key);
+    let entry = pool.get(key);
+    if (!entry) {
+      entry = makeChip(chip);
+      pool.set(key, entry);
+      entry.el.style.opacity = '0';
+      document.body.appendChild(entry.el);
+      updateChip(entry, chip, payload.offsetX, payload.offsetY, true);
+      requestAnimationFrame(() => {
+        entry.el.style.opacity = '';
+      });
+    } else {
+      updateChip(entry, chip, payload.offsetX, payload.offsetY, windowMoved);
+    }
+    const cx = payload.offsetX + chip.dx;
+    const cy = payload.offsetY + chip.dy;
+    minX = Math.min(minX, cx - (chip.w || CHIP_W) / 2);
+    maxX = Math.max(maxX, cx + (chip.w || CHIP_W) / 2);
+    minY = Math.min(minY, cy - (chip.h || CHIP_H) / 2);
+    maxY = Math.max(maxY, cy + (chip.h || CHIP_H) / 2);
+  }
+  chipBox = payload.card
+    ? {
+        minX: payload.offsetX + payload.card.x,
+        minY: payload.offsetY + payload.card.y,
+        maxX: payload.offsetX + payload.card.x + payload.card.w,
+        maxY: payload.offsetY + payload.card.y + payload.card.h
+      }
+    : seen.size
+      ? { minX, minY, maxX, maxY }
+      : null;
+
+  for (const [key, entry] of pool) {
+    if (seen.has(key)) continue;
+    pool.delete(key);
+    entry.el.classList.add('leaving');
+    /* Gravity chips fade out slower so a disappearing
+       node can be followed too. */
+    const gravityChip = /(^| )gravity( |$)/.test(entry.cls || '');
+    setTimeout(() => entry.el.remove(), gravityChip ? 320 : 90);
+  }
+
+  if (isGravity) {
+    prevGravity = new Map();
+    for (const [key, chip] of chipsByKey) {
+      const entry = pool.get(key);
+      prevGravity.set(key, {
+        cx: payload.offsetX + chip.dx,
+        cy: payload.offsetY + chip.dy,
+        transform: entry ? entry.transform : ''
+      });
+    }
+    prevGravityFocus = gravityFocusKey;
+  }
+}
+
+api.onRender(render);
+
+/* The window is larger than the chip extent (slack), so
+   "mouse inside" is judged against the chips' bounding box
+   plus a margin, not the window rectangle: drifting into
+   the transparent slack still counts as leaving, and the
+   popup closes on the usual delay. */
+let lastMouseMoveAt = 0;
+let lastMousePos = null;
+document.addEventListener('mousemove', (e) => {
+  /* Only a genuine move updates the timestamp: a chip
+     sliding under a stationary cursor (T-VH&C tree slide,
+     Gravity re-orbit) can fire mousemove at the same point,
+     and that must not defeat the slide-induced mouseenter
+     guard in makeChip. */
+  if (
+    !lastMousePos ||
+    Math.hypot(e.clientX - lastMousePos.x, e.clientY - lastMousePos.y) >= 2
+  ) {
+    lastMouseMoveAt = Date.now();
+  }
+  lastMousePos = { x: e.clientX, y: e.clientY };
+  if (!chipBox) return;
+  const m = 28;
+  setMouseInBox(
+    e.clientX >= chipBox.minX - m &&
+      e.clientX <= chipBox.maxX + m &&
+      e.clientY >= chipBox.minY - m &&
+      e.clientY <= chipBox.maxY + m
+  );
+});
+document.addEventListener('mouseleave', () => setMouseInBox(false));
+let suppressClickUntil = 0;
+let rightDownPos = null;
+document.addEventListener('click', (e) => {
+  if (e.button !== 0) return;
+  if (Date.now() < suppressClickUntil) return;
+  if (e.target.closest && e.target.closest('.cross-node')) return;
+  send({ type: 'background-click' });
+});
+document.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const chipEl = e.target.closest && e.target.closest('.cross-node');
+  if (!chipEl) return;
+  /* A right-drag repositions the popup; only a still
+     right-click opens the chip menu. */
+  if (
+    rightDownPos &&
+    Math.hypot(e.clientX - rightDownPos.x, e.clientY - rightDownPos.y) > 4
+  ) {
+    return;
+  }
+  for (const entry of pool.values()) {
+    if (entry.el === chipEl && entry.nodeId) {
+      send({
+        type: 'chip-contextmenu',
+        nodeId: entry.nodeId,
+        clientX: e.clientX,
+        clientY: e.clientY
+      });
+      return;
+    }
+  }
+});
+/* Right-drag repositions the popup in the H&C layouts.
+   T-VH&C's card is fixed under the H&C button and never
+   moves, so no drag (left or right) starts while it is up.
+   The main process moves the window itself; moves are
+   throttled to animation frames so a fast drag does not
+   queue a setBounds per mousemove. Screen coordinates let
+   both sides compute the delta directly. */
+document.addEventListener('mousedown', (e) => {
+  if (e.button === 2) rightDownPos = { x: e.clientX, y: e.clientY };
+  if (cardEl) return; // T-VH&C: fixed card, no dragging
+  if (e.button !== 2) return;
+  rightDownPos = { x: e.clientX, y: e.clientY };
+  e.preventDefault();
+  const startX = e.screenX;
+  const startY = e.screenY;
+  send({ type: 'drag-start', screenX: e.screenX, screenY: e.screenY });
+  let pending = null;
+  let raf = 0;
+  const move = (ev) => {
+    pending = { screenX: ev.screenX, screenY: ev.screenY };
+    if (!raf) {
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (pending) send({ type: 'drag-move', ...pending });
+        pending = null;
+      });
+    }
+  };
+  const up = (ev) => {
+    document.removeEventListener('mousemove', move);
+    document.removeEventListener('mouseup', up);
+    if (raf) cancelAnimationFrame(raf);
+    /* A real drag must not fall through to the background
+       click that closes the popup on mouse-up. */
+    if (Math.hypot(ev.screenX - startX, ev.screenY - startY) > 3) {
+      suppressClickUntil = Date.now() + 250;
+    }
+    send({ type: 'drag-end', screenX: ev.screenX, screenY: ev.screenY });
+  };
+  document.addEventListener('mousemove', move);
+  document.addEventListener('mouseup', up);
+});
+/* The overlay is focusable:false, so keys normally reach the
+   main window / page; forward anyway if they land here. */
+document.addEventListener('keydown', (e) => {
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter','Escape','Tab'].includes(e.key)) {
+    e.preventDefault();
+    send({ type: 'key', key: e.key });
+  }
+});
+</script>
+</body>
+</html>

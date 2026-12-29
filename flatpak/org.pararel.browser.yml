@@ -1,0 +1,89 @@
+# Pararel Flatpak manifest.
+#
+# Build (from the repository root, after `npm run dist:dir`):
+#   sh flatpak/build-flatpak.sh
+# which runs flatpak-builder with this manifest and bundles the
+# result as dist/Pararel-<version>-x86_64.flatpak.
+#
+# Permissions are kept to what a browser needs:
+#   --share=ipc + wayland/fallback-x11 : display
+#   --device=dri                       : GPU rendering
+#   --socket=pulseaudio                : audio output
+#   --share=network                    : browsing
+#   --filesystem=xdg-download          : the downloads folder
+#     (download save dialog defaults there; saving elsewhere goes
+#     through the file-chooser portal, so no home access is given)
+# No --filesystem=home, no device=all, no session-bus talk-names:
+# page permissions (camera/mic/etc.) are denied by the app anyway.
+app-id: org.pararel.browser
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '25.08'
+command: pararel
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio
+  - --share=network
+  - --filesystem=xdg-download
+modules:
+  - name: pararel
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/org.pararel.browser
+      - cp -a pararel-app/. /app/lib/org.pararel.browser/
+      - install -Dm755 electron-wrapper /app/bin/pararel
+      - install -Dm644 org.pararel.browser.desktop
+          /app/share/applications/org.pararel.browser.desktop
+      - install -Dm644 org.pararel.browser.metainfo.xml
+          /app/share/metainfo/org.pararel.browser.metainfo.xml
+      - install -Dm644 build-info.json
+          /app/share/pararel/build-info.json
+      - |
+        for size in 16 24 32 48 64 128 256 512; do
+          install -Dm644 "icon-${size}.png" \
+            "/app/share/icons/hicolor/${size}x${size}/apps/org.pararel.browser.png"
+        done
+    sources:
+      - type: dir
+        path: ../dist/linux-unpacked
+        dest: pararel-app
+      - type: file
+        path: electron-wrapper
+      - type: file
+        path: org.pararel.browser.desktop
+      - type: file
+        path: org.pararel.browser.metainfo.xml
+      # Rewritten by build-flatpak.sh on every build with a unique
+      # build id, so each bundle gets a new OSTree commit and
+      # installs as an update even when the version is unchanged.
+      - type: file
+        path: build-info.json
+      - type: file
+        path: ../build/icons/16x16.png
+        dest-filename: icon-16.png
+      - type: file
+        path: ../build/icons/24x24.png
+        dest-filename: icon-24.png
+      - type: file
+        path: ../build/icons/32x32.png
+        dest-filename: icon-32.png
+      - type: file
+        path: ../build/icons/48x48.png
+        dest-filename: icon-48.png
+      - type: file
+        path: ../build/icons/64x64.png
+        dest-filename: icon-64.png
+      - type: file
+        path: ../build/icons/128x128.png
+        dest-filename: icon-128.png
+      - type: file
+        path: ../build/icons/256x256.png
+        dest-filename: icon-256.png
+      - type: file
+        path: ../build/icons/512x512.png
+        dest-filename: icon-512.png

@@ -1,0 +1,21 @@
+/* ParadoX ユーザーCSS サンプル
+   設定 → 高度な設定 → ユーザーCSS に貼るか、このファイルを選んでください。
+   ParadoX自身のUI（ツールバー・タイル・パネル等）だけに効きます。
+   ウェブページ側には適用されません。
+   UIが見えなくなったら Ctrl+Shift+U でオフ、
+   または --no-user-css 付きで起動してください。 */
+
+/* ツールバーの下角を丸くする */
+#chrome { border-radius: 0 0 18px 18px; }
+
+/* タブの上角を丸くする */
+.tab { border-radius: 10px 10px 0 0; }
+
+/* ホームのロゴの字間を広げる */
+#home-logo { letter-spacing: .04em; }
+
+/* タイルを少し大きく見せる */
+.tile { border-radius: 16px; }
+
+/* 色変数を上書きすると全体の色味も変えられます（例：緑寄せ） */
+/* :root { --accent-rgb: 16,185,129; --accent2-rgb: 20,184,166; } */

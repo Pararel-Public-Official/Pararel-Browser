@@ -1,0 +1,1 @@
+{"action":{"default_popup":"popup.html","default_title":"ParadoX Tree Sample"},"description":"ParadoX APIサンプル：ツリー表示と移動","manifest_version":3,"name":"ParadoX Tree Sample","permissions":["paradoxRead","paradoxWrite"],"version":"1.0.0"}
