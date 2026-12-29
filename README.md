@@ -4,10 +4,10 @@ Electron製ブラウザ。戻る／進むが一直線ではなく、閲覧の分
 Tree状の履歴として残す。戻った地点から別のページへ進んでも
 元の分岐を失わず、後から開き直せる。
 
-Pararelは、中島春陽さんのブラウザ
+Pararelは、ParadoXの作者のブラウザ
 [ParadoX](https://github.com/ParadoX-Browser/ParadoX) をベースにした
 派生版です。履歴ツリーの概念とParadoX APIの考案は天根、
-ParadoXの実装は中島春陽さんによるものです。Pararelでは
+ParadoXの実装はParadoXの作者によるものです。Pararelでは
 Chrome寄りの見た目と独自UI（Pararel UI / Rainbow Glass）、
 探索方式（Hover & Click系・Gravity）、Teleporter、端末内翻訳と
 PDFその場翻訳、抽出型要約、セクション継承などを独自に
@@ -57,7 +57,7 @@ Windowsのバージョンリソースが表示形式を受け付けないため
   次の公開版に向けて進める。
 - ParadoX API：形（仕様）を固定し、中身だけを
   Chromium/Electronの更新に合わせて1〜2ヶ月に1回更新する
-  のがマイナー（`x1.0` → `x1.1`）。マイナー更新は春陽と
+  のがマイナー（`x1.0` → `x1.1`）。マイナー更新はParadoX側と
   天根で独立に行う（各自の実装を相手に合わせる必要はない）。
   マイナーが蓄積して形の固定が難しくなったら、形から変える
   メジャー更新（`x1.x` → `x2.0`）にする。メジャー更新は
@@ -363,10 +363,10 @@ Electronを直接requireせず、セッション・タブ・ウィンドウ・
 ダイアログ・ダウンロード・拡張・IPC等の呼び出しはすべて
 この層経由で、エンジン更新時は層だけ直せばよい。
 現在のPararel-ParadoX APIは公開版 `x1.0` / 開発中版 `xp1.1`。
-`xp1.1` は春陽から共有された93関数のParadoX API仕様書を
+`xp1.1` はParadoX側から共有された93関数のParadoX API仕様書を
 こちら側の開発中版として採用したもので、実装はPararel側で
 独自に行っている。マイナー更新（中身だけの更新、仕様は
-基本足さない）は春陽と天根で独立に行い、メジャー更新
+基本足さない）はParadoX側と天根で独立に行い、メジャー更新
 （形の変更）は仕様だけ一緒に決めて実装は各自独自に行う。
 仕様・Pararel拡張・残りのLEAKは src/paradox-api/README.md。
 
